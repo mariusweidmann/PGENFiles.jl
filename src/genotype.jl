@@ -17,7 +17,7 @@ Returns:
 - `variant_record`: current record for variant
 - `offset`: end of dosage record on the current variant record track.
 """
-function get_genotypes!(buf::Vector{UInt8}, p::Pgen, v::PgenVariant; 
+function get_genotypes!(buf::AbstractVector{UInt8}, p::Pgen, v::PgenVariant; 
     ldbuf::Union{Nothing, Vector{UInt8}}=nothing)
     compression_type = v.record_type & 0x07
     @assert v.record_type & 0x08 == 0 "Multiallelic case unsupported"
@@ -82,12 +82,12 @@ Returns:
 - `offset`: end of dosage record on the current variant record track.
 """
 function get_genotypes(p::Pgen, v::PgenVariant)
-    buf = Vector{UInt8}(undef, p.header.n_samples)
+    buf = AbstractVector{UInt8}(undef, p.header.n_samples)
     get_genotypes!(buf, p, v)
 end
 
 # for compression mode "0x00", no compression
-function _get_genotypes_no_compression!(buf::Vector{UInt8}, p::Pgen, variant_record::AbstractVector{UInt8})
+function _get_genotypes_no_compression!(buf::AbstractVector{UInt8}, p::Pgen, variant_record::AbstractVector{UInt8})
     n_samples = p.header.n_samples
     n_bytes = (n_samples + 3) >> 2
     genotypes_raw_cache = @view variant_record[1:n_bytes]
@@ -98,7 +98,7 @@ function _get_genotypes_no_compression!(buf::Vector{UInt8}, p::Pgen, variant_rec
     n_bytes
 end
 
-function _get_genotypes_1bit!(buf::Vector{UInt8}, p::Pgen, variant_record::AbstractVector{UInt8})
+function _get_genotypes_1bit!(buf::AbstractVector{UInt8}, p::Pgen, variant_record::AbstractVector{UInt8})
     n_samples = p.header.n_samples
     n_bytes = (n_samples + 7) >> 3 
     falseval, trueval = onebitmap[variant_record[1]]
@@ -111,13 +111,13 @@ function _get_genotypes_1bit!(buf::Vector{UInt8}, p::Pgen, variant_record::Abstr
     offset
 end
 
-function _get_genotypes_difflist!(buf::Vector{UInt8}, p::Pgen, variant_record::AbstractVector{UInt8})
+function _get_genotypes_difflist!(buf::AbstractVector{UInt8}, p::Pgen, variant_record::AbstractVector{UInt8})
     dl, offset = parse_difflist(variant_record, zero(UInt), p.header.bytes_per_sample_id, true)
     _get_difflist_genotypes!(buf, p, dl)
     offset
 end
 
-function _get_difflist_genotypes!(buf::Vector{UInt8}, p::Pgen, dl::DiffList)
+function _get_difflist_genotypes!(buf::AbstractVector{UInt8}, p::Pgen, dl::DiffList)
     ngroups = (dl.len + 63) ÷ 64
     for gid in 1:ngroups
         parse_difflist_sampleids!(p.difflist_cache, p.difflist_cache_incr, dl, gid)
