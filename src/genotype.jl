@@ -31,7 +31,7 @@ function get_genotypes!(buf::AbstractVector{UInt8}, p::Pgen, v::PgenVariant;
     end
     if p.variant_record_cache !== nothing
         seek(p.io, v.offset)
-        p.variant_record_cache .= read(p.io, v.length)
+        p.variant_record_cache[1:v.length] .= read(p.io, v.length)
         variant_record = p.variant_record_cache
     else
         variant_record = @view p.data[Int(v.offset + 1) : Int(v.offset + v.length)]
@@ -82,7 +82,7 @@ Returns:
 - `offset`: end of dosage record on the current variant record track.
 """
 function get_genotypes(p::Pgen, v::PgenVariant)
-    buf = AbstractVector{UInt8}(undef, p.header.n_samples)
+    buf = Vector{UInt8}(undef, p.header.n_samples)
     get_genotypes!(buf, p, v)
 end
 
